@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>The Great Debate Showdown</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@300;400;600;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Fredoka', sans-serif;
+            background: #f0f4f8;
+            overflow-x: hidden;
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+        .card {
+            background: white;
+            border-radius: 1rem;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(118, 75, 162, 0.4);
+        }
+        .btn-ai {
+            background: linear-gradient(135deg, #10a37f 0%, #2563eb 100%);
+            color: white;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+        .btn-ai:hover:not(:disabled) {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.4);
+        }
+        .btn-ai:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+            transform: none;
+            box-shadow: none;
+        }
+        .btn-secondary {
+            background: #e2e8f0;
+            color: #4a5568;
+            font-weight: bold;
+        }
+        .btn-secondary:hover {
+            background: #cbd5e0;
+        }
+        .team-pro { border-left: 8px solid #48bb78; }
+        .team-con { border-left: 8px solid #f56565; }
+        
+        /* Animations */
+        @keyframes popIn {
+            0% { transform: scale(0.9); opacity: 0; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+        .animate-pop {
+            animation: popIn 0.3s ease-out forwards;
+        }
+        .timer-huge {
+            font-size: 5rem;
+            font-variant-numeric: tabular-nums;
+            line-height: 1;
+        }
+        .hidden-section {
+            display: none;
+        }
+        /* Confetti */
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            background-color: #f00;
+            animation: fall linear forwards;
+            z-index: 100;
+        }
+        @keyframes fall {
+            to { transform: translateY(100vh) rotate(720deg); }
+        }
+        /* Custom scrollbar for scorecard */
+        .scroller::-webkit-scrollbar {
+            width: 6px;
+        }
+        .scroller::-webkit-scrollbar-track {
+            background: #f1f1f1; 
+        }
+        .scroller::-webkit-scrollbar-thumb {
+            background: #888; 
+            border-radius: 3px;
+        }
+        
+        /* Progress Bar Transitions */
+        .progress-bar {
+            transition: width 1s linear, background-color 0.5s ease;
+        }
+
+        /* Coin Spin Animation */
+        @keyframes flipCoin {
+            0% { transform: rotateY(0); }
+            100% { transform: rotateY(1800deg); } /* 5 spins */
+        }
+        .flipping {
+            animation: flipCoin 2s ease-out forwards;
+        }
+        
+        /* Floating Soundboard */
+        #soundboard {
+            transition: transform 0.3s ease;
+        }
+        #soundboard.collapsed {
+            transform: translateX(100%);
+        }
+        #soundboard-toggle {
+            position: absolute;
+            left: -40px;
+            top: 10px;
+            background: white;
+            padding: 10px;
+            border-radius: 10px 0 0 10px;
+            cursor: pointer;
+            box-shadow: -2px 2px 5px rgba(0,0,0,0.1);
+        }
+
+        /* Loading Spinner */
+        .spinner {
+            border: 3px solid rgba(255,255,255,0.3);
+            border-radius: 50%;
+            border-top: 3px solid white;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            display: inline-block;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body class="bg-gray-100 min-h-screen flex flex-col">
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed top-4 left-1/2 transform -translate-x-1/2 bg-red-500 text-white px-6 py-3 rounded-lg shadow-xl z-[100] hidden transition-opacity duration-300">
+        <span id="toast-msg">Error message</span>
+    </div>
+
+    <!-- Floating Soundboard -->
+    <div id="soundboard" class="fixed right-0 top-32 z-50 bg-white p-4 rounded-l-xl shadow-2xl w-48 border border-gray-200">
+        <div id="soundboard-toggle" onclick="document.getElementById('soundboard').classList.toggle('collapsed')">
+            <i class="fas fa-volume-up text-indigo-600 text-xl"></i>
+        </div>
+        <h3 class="font-bold text-gray-700 mb-3 text-sm uppercase">Soundboard</h3>
+        <div class="grid grid-cols-2 gap-2">
+            <button onclick="playSFX('correct')" class="bg-green-100 text-green-700 p-2 rounded hover:bg-green-200 text-xs font-bold"><i class="fas fa-check block text-lg mb-1"></i>Ding!</button>
+            <button onclick="playSFX('wrong')" class="bg-red-100 text-red-700 p-2 rounded hover:bg-red-200 text-xs font-bold"><i class="fas fa-times block text-lg mb-1"></i>Buzz</button>
+            <button onclick="playSFX('applause')" class="col-span-2 bg-yellow-100 text-yellow-700 p-2 rounded hover:bg-yellow-200 text-xs font-bold"><i class="fas fa-hands-clapping block text-lg mb-1"></i>Applause</button>
+            <button onclick="playSFX('drumroll')" class="col-span-2 bg-gray-100 text-gray-700 p-2 rounded hover:bg-gray-200 text-xs font-bold"><i class="fas fa-drum block text-lg mb-1"></i>Drumroll</button>
+        </div>
+    </div>
+
+    <!-- Header / Global Status -->
+    <header class="bg-white shadow-md p-4 sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto flex justify-between items-center">
+            <h1 class="text-2xl md:text-3xl font-bold gradient-text"><i class="fas fa-gavel mr-2"></i>Debate Showdown</h1>
+            <div class="flex items-center space-x-4">
+                <div class="text-right hidden md:block">
+                    <p class="text-xs text-gray-500 uppercase">Total Run Time</p>
+                    <p id="globalTimer" class="text-xl font-bold text-gray-700">00:00:00</p>
+                </div>
+                <button onclick="toggleSidebar()" class="md:hidden text-2xl text-indigo-600"><i class="fas fa-bars"></i></button>
+            </div>
+        </div>
+    </header>
+
+    <div class="flex flex-1 max-w-6xl mx-auto w-full p-4 gap-6">
+        
+        <!-- Sidebar Navigation -->
+        <aside id="sidebar" class="w-64 bg-white card p-4 flex-col gap-2 hidden md:flex h-fit sticky top-24 overflow-y-auto max-h-[90vh]">
+            <h3 class="font-bold text-gray-400 text-sm uppercase mb-2">Game Stages</h3>
+            <button onclick="switchStage('setup')" class="nav-btn text-left p-3 rounded hover:bg-indigo-50 text-indigo-700 font-bold bg-indigo-50" data-target="setup">0. Setup</button>
+            <button onclick="switchStage('warmup')" class="nav-btn text-left p-3 rounded hover:bg-indigo-50 text-gray-600" data-target="warmup">1. Warm-Up</button>
+            <button onclick="switchStage('formation')" class="nav-btn text-left p-3 rounded hover:bg-indigo-50 text-gray-600" data-target="formation">2. Teams & Topics</button>
+            <button onclick="switchStage('round2')" class="nav-btn text-left p-3 rounded hover:bg-indigo-50 text-gray-600" data-target="round2">3. Improv Round</button>
+            <button onclick="switchStage('prep')" class="nav-btn text-left p-3 rounded hover:bg-indigo-50 text-gray-600" data-target="prep">4. Research Sprint</button>
+            <button onclick="switchStage('round1')" class="nav-btn text-left p-3 rounded hover:bg-indigo-50 text-gray-600" data-target="round1">5. Round 1 Debate</button>
+            <button onclick="switchStage('finale')" class="nav-btn text-left p-3 rounded hover:bg-indigo-50 text-gray-600" data-target="finale">6. Finale & Awards</button>
+        </aside>
+
+        <!-- Main Game Area -->
+        <main class="flex-1">
+
+            <!-- STAGE 0: SETUP -->
+            <section id="setup" class="animate-pop">
+                <div class="card p-8">
+                    <h2 class="text-3xl font-bold text-gray-800 mb-6">Welcome, Moderator!</h2>
+                    
+                    <!-- Participants -->
+                    <div class="mb-8">
+                        <h3 class="font-bold text-gray-600 mb-4 uppercase text-sm">Step 1: Add Players</h3>
+                        <div id="participants-container" class="grid grid-cols-2 md:grid-cols-3 gap-4 mb-4">
+                            <!-- Inputs added via JS -->
+                        </div>
+                        <button onclick="addParticipantInput()" class="bg-gray-100 text-gray-600 px-4 py-2 rounded-lg hover:bg-gray-200 font-bold w-full border border-gray-300 border-dashed text-sm">
+                            <i class="fas fa-plus mr-2"></i>Add Another Kid
+                        </button>
+                    </div>
+
+                    <!-- AI Config -->
+                    <div class="mb-8 p-5 bg-blue-50 rounded-xl border border-blue-100">
+                        <h3 class="font-bold text-blue-800 mb-2 flex items-center"><i class="fas fa-robot mr-2"></i>Step 2: AI Magic (Optional)</h3>
+                        <p class="text-sm text-blue-600 mb-3">Enter an OpenAI API Key to enable infinite topics and funny rules. If left blank, AI buttons will be disabled.</p>
+                        <div class="relative">
+                            <input type="password" id="apiKeyInput" placeholder="sk-..." class="w-full p-3 pl-10 border border-blue-200 rounded-lg focus:ring-2 focus:ring-blue-500 outline-none font-mono text-sm">
+                            <i class="fas fa-key absolute left-3 top-3.5 text-blue-300"></i>
+                        </div>
+                    </div>
+
+                    <button onclick="saveParticipants();" class="btn-primary px-8 py-4 rounded-lg text-xl w-full shadow-xl">Start The Show! <i class="fas fa-arrow-right ml-2"></i></button>
+                </div>
+            </section>
+
+            <!-- STAGE 1: WARM UP -->
+            <section id="warmup" class="hidden-section animate-pop">
+                <div class="card p-8 text-center">
+                    <span class="bg-yellow-100 text-yellow-800 px-3 py-1 rounded-full text-sm font-bold">0:00 - 0:15</span>
+                    <h2 class="text-4xl font-bold text-indigo-700 mt-4 mb-2">Silly Statements</h2>
+                    <p class="text-xl text-gray-600 mb-8">Instructions: One reason FOR + One reason AGAINST.</p>
+                    
+                    <div id="silly-display" class="bg-gray-50 border-2 border-dashed border-gray-300 rounded-xl p-8 mb-8 min-h-[150px] flex items-center justify-center">
+                        <p class="text-3xl font-bold text-gray-800">Press 'Generate' to start!</p>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-4">
+                        <button onclick="generateSillyStatement()" class="btn-primary px-6 py-3 rounded-lg text-lg"><i class="fas fa-random mr-2"></i>Classic</button>
+                        <button onclick="generateAISillyStatement(this)" class="btn-ai px-6 py-3 rounded-lg text-lg flex items-center gap-2"><i class="fas fa-magic"></i><span>AI Generate</span></button>
+                        <button onclick="startStageTimer(20)" class="btn-secondary px-6 py-3 rounded-lg text-lg"><i class="fas fa-stopwatch mr-2"></i>20s Timer</button>
+                    </div>
+                    
+                    <!-- Visual Timer Container -->
+                    <div class="mt-8 max-w-md mx-auto">
+                        <div id="stageTimerDisplay" class="text-6xl font-bold text-gray-800 h-20 mb-2">00</div>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="stageTimerBar" class="bg-green-500 h-4 rounded-full progress-bar" style="width: 100%"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STAGE 2: FORMATION -->
+            <section id="formation" class="hidden-section animate-pop">
+                <div class="grid gap-6">
+                    <!-- Topic Selection -->
+                    <div class="card p-6">
+                        <h2 class="text-2xl font-bold text-gray-800 mb-4">1. Choose a Topic</h2>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            <button onclick="filterTopics('all')" class="px-3 py-1 bg-indigo-100 text-indigo-700 rounded hover:bg-indigo-200">All</button>
+                            <button onclick="filterTopics('pop')" class="px-3 py-1 bg-pink-100 text-pink-700 rounded hover:bg-pink-200">Pop Culture</button>
+                            <button onclick="filterTopics('food')" class="px-3 py-1 bg-yellow-100 text-yellow-700 rounded hover:bg-yellow-200">Food</button>
+                            <button onclick="filterTopics('tech')" class="px-3 py-1 bg-blue-100 text-blue-700 rounded hover:bg-blue-200">Tech</button>
+                            <button onclick="generateAITopic(this)" class="btn-ai px-3 py-1 rounded text-white font-bold hover:opacity-90 flex items-center gap-1"><i class="fas fa-magic text-xs"></i><span>AI Topic</span></button>
+                        </div>
+                        <div id="topic-list" class="space-y-2 max-h-40 overflow-y-auto mb-4 border p-2 rounded"></div>
+                        <div class="bg-indigo-900 text-white p-4 rounded-lg text-center">
+                            <p class="text-sm opacity-75">Selected Topic:</p>
+                            <h3 id="final-topic" class="text-2xl font-bold">No topic selected</h3>
+                        </div>
+                    </div>
+
+                    <!-- Team Gen -->
+                    <div class="card p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h2 class="text-2xl font-bold text-gray-800">2. Team Assignments</h2>
+                            <button onclick="generateTeams()" class="btn-primary px-4 py-2 rounded text-sm"><i class="fas fa-magic mr-2"></i>Shuffle Teams</button>
+                        </div>
+                        <div class="grid md:grid-cols-2 gap-4">
+                            <div class="bg-green-50 p-4 rounded-lg border-l-4 border-green-500">
+                                <h3 class="font-bold text-green-800 text-lg mb-2">Team PRO <i class="fas fa-check-circle ml-1"></i></h3>
+                                <ul id="team-pro-list" class="text-lg text-gray-700 list-disc list-inside"></ul>
+                            </div>
+                            <div class="bg-red-50 p-4 rounded-lg border-l-4 border-red-500">
+                                <h3 class="font-bold text-red-800 text-lg mb-2">Team CON <i class="fas fa-times-circle ml-1"></i></h3>
+                                <ul id="team-con-list" class="text-lg text-gray-700 list-disc list-inside"></ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+             <!-- STAGE 3: IMPROV ROUND -->
+             <section id="round2" class="hidden-section animate-pop">
+                <div class="card p-8 text-center">
+                    <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-bold">Improv Lightning Round</span>
+                    <p class="text-sm text-gray-500 mt-2">Happening early to get energy up!</p>
+                    
+                    <div class="my-6 min-h-[120px] flex items-center justify-center bg-gray-900 rounded-xl p-4">
+                        <h2 id="improv-topic-display" class="text-3xl md:text-4xl font-bold text-yellow-400">???</h2>
+                    </div>
+                    
+                    <div class="flex justify-center gap-4 mb-8">
+                        <button onclick="generateImprovTopic()" class="btn-primary px-6 py-3 rounded-lg text-lg"><i class="fas fa-bolt mr-2"></i>Classic</button>
+                        <button onclick="generateAIImprovTopic(this)" class="btn-ai px-6 py-3 rounded-lg text-lg flex items-center gap-2"><i class="fas fa-magic"></i><span>AI Wildcard</span></button>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 max-w-lg mx-auto mb-8">
+                        <button onclick="setImprovTimer(120, 'Prep Time')" class="bg-gray-200 hover:bg-gray-300 py-4 rounded-lg font-bold">2:00 Prep</button>
+                        <button onclick="setImprovTimer(120, 'Debate Time')" class="bg-red-100 text-red-700 hover:bg-red-200 py-4 rounded-lg font-bold">2:00 Debate</button>
+                    </div>
+
+                    <div class="mt-8 max-w-md mx-auto">
+                        <div id="improvTimerDisplay" class="text-6xl font-bold text-gray-800 mb-2 h-20">00:00</div>
+                        <div class="w-full bg-gray-200 rounded-full h-4">
+                            <div id="improvTimerBar" class="bg-green-500 h-4 rounded-full progress-bar" style="width: 100%"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-center gap-4 mt-6">
+                        <button onclick="startImprovTimer()" class="w-12 h-12 rounded-full bg-green-500 text-white flex items-center justify-center"><i class="fas fa-play"></i></button>
+                        <button onclick="pauseImprovTimer()" class="w-12 h-12 rounded-full bg-yellow-500 text-white flex items-center justify-center"><i class="fas fa-pause"></i></button>
+                    </div>
+                    <p id="improvStatus" class="mt-2 text-gray-400 uppercase text-sm">Ready</p>
+                    
+                    <div class="mt-8 border-t pt-6">
+                        <h3 class="font-bold mb-2">Improv Quick Score</h3>
+                        <div class="flex items-center justify-center gap-4">
+                            <span class="text-green-600 font-bold">PRO</span>
+                            <input type="range" min="-5" max="5" value="0" class="w-64 accent-indigo-600" id="improvSlider" onchange="updateImprovScore(this.value)">
+                            <span class="text-red-600 font-bold">CON</span>
+                        </div>
+                        <p class="text-xs text-gray-500 mt-1">Slide left for PRO points, right for CON points</p>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STAGE 4: PREP -->
+            <section id="prep" class="hidden-section animate-pop">
+                <div class="card p-8 text-center relative overflow-hidden">
+                    <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-bold">0:30 - 1:00</span>
+                    <h2 class="text-3xl font-bold text-gray-800 mt-4">Research & Prep Sprint</h2>
+                    
+                    <div class="my-8 max-w-xl mx-auto">
+                        <div id="prepTimerDisplay" class="timer-huge text-gray-800">30:00</div>
+                        <div class="w-full bg-gray-200 rounded-full h-4 mt-2">
+                            <div id="prepTimerBar" class="bg-green-500 h-4 rounded-full progress-bar" style="width: 100%"></div>
+                        </div>
+                        <div class="flex justify-center gap-4 mt-6">
+                            <button onclick="startPrepTimer()" class="btn-primary px-6 py-2 rounded-lg">Start 30m</button>
+                            <button onclick="pausePrepTimer()" class="btn-secondary px-6 py-2 rounded-lg">Pause</button>
+                        </div>
+                    </div>
+
+                    <div class="grid md:grid-cols-2 gap-8 text-left">
+                        <div class="bg-gray-50 p-4 rounded-lg">
+                            <h3 class="font-bold text-gray-700 border-b pb-2 mb-2">Checklist</h3>
+                            <ul class="space-y-2 text-gray-600">
+                                <li><input type="checkbox" class="mr-2"> 3 Main Arguments</li>
+                                <li><input type="checkbox" class="mr-2"> 1 Fun Fact</li>
+                                <li><input type="checkbox" class="mr-2"> 1 Emotional Moment</li>
+                                <li><input type="checkbox" class="mr-2"> 1 Counter-Argument Trap</li>
+                            </ul>
+                        </div>
+                        <div class="bg-purple-50 p-4 rounded-lg border border-purple-200">
+                            <h3 class="font-bold text-purple-800 mb-2"><i class="fas fa-bolt mr-2"></i>Chaos Agent</h3>
+                            
+                            <!-- Preset Chaos Options -->
+                            <div class="mb-3">
+                                <p class="text-xs text-gray-500 font-bold uppercase mb-1">Quick Options:</p>
+                                <div class="flex flex-wrap gap-2">
+                                    <button onclick="setChaosText('Speak in a British accent!')" class="px-2 py-1 bg-white border border-purple-200 rounded text-xs hover:bg-purple-100">🇬🇧 British Accent</button>
+                                    <button onclick="setChaosText('Must include a dragon metaphor.')" class="px-2 py-1 bg-white border border-purple-200 rounded text-xs hover:bg-purple-100">🐉 Dragon Metaphor</button>
+                                    <button onclick="generateAIChaos(this)" class="btn-ai px-2 py-1 rounded text-white text-xs hover:opacity-90 flex items-center gap-1 font-bold"><i class="fas fa-magic"></i> AI Surprise</button>
+                                </div>
+                            </div>
+
+                            <div class="flex gap-2">
+                                <input type="text" id="chaosInput" placeholder="Or type a custom constraint..." class="flex-1 p-2 border rounded text-sm">
+                                <button onclick="dropChaos()" class="bg-purple-600 text-white px-4 py-2 rounded hover:bg-purple-700 font-bold">Drop!</button>
+                            </div>
+                            
+                            <!-- PERSISTENT RULES LIST -->
+                            <div id="chaos-history-container" class="mt-4 border-t border-purple-200 pt-2 hidden">
+                                <h4 class="text-xs font-bold text-purple-700 uppercase">Active Constraints:</h4>
+                                <ul id="chaos-history" class="list-disc list-inside text-sm text-purple-900 mt-1 space-y-1"></ul>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Chaos Overlay -->
+                    <div id="chaosOverlay" class="absolute inset-0 bg-purple-900 bg-opacity-95 flex items-center justify-center text-white hidden flex-col p-4 z-10">
+                        <h1 class="text-4xl font-bold mb-4 text-yellow-300">⚠️ NEW RULE!</h1>
+                        <p id="chaosText" class="text-2xl text-center">Constraint goes here...</p>
+                        <button onclick="document.getElementById('chaosOverlay').classList.add('hidden')" class="mt-8 px-6 py-2 border border-white rounded hover:bg-white hover:text-purple-900">Dismiss</button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STAGE 5: ROUND 1 DEBATE -->
+            <section id="round1" class="hidden-section animate-pop">
+                <div class="grid lg:grid-cols-3 gap-6">
+                    
+                    <!-- Debate Control (Left 2/3) -->
+                    <div class="lg:col-span-2 space-y-6">
+                        <div class="card p-6 text-center">
+                            
+                            <!-- COIN TOSS SECTION -->
+                            <div class="flex justify-between items-center mb-6 pb-4 border-b">
+                                <h2 class="text-2xl font-bold text-gray-800">Debate Control Center</h2>
+                                <button onclick="flipCoin()" class="bg-yellow-400 text-yellow-900 px-4 py-2 rounded-full font-bold hover:bg-yellow-500 shadow"><i class="fas fa-coins mr-2"></i>Flip Coin</button>
+                            </div>
+
+                            <div id="debateTimerDisplay" class="timer-huge text-indigo-900 mb-2">00:00</div>
+                            <div class="w-full bg-gray-200 rounded-full h-6 mb-6">
+                                <div id="debateTimerBar" class="bg-green-500 h-6 rounded-full progress-bar" style="width: 100%"></div>
+                            </div>
+                            
+                            <div class="grid grid-cols-2 gap-4 mb-4">
+                                <button onclick="setDebateTimer(180, 'Opening Arguments')" class="bg-blue-100 hover:bg-blue-200 text-blue-800 py-3 rounded-lg font-bold">3:00 Opening</button>
+                                <button onclick="setDebateTimer(300, 'Main Arguments')" class="bg-green-100 hover:bg-green-200 text-green-800 py-3 rounded-lg font-bold">5:00 Main Args</button>
+                                <button onclick="setDebateTimer(300, 'Rebuttals')" class="bg-orange-100 hover:bg-orange-200 text-orange-800 py-3 rounded-lg font-bold">5:00 Rebuttals</button>
+                                <button onclick="setDebateTimer(120, 'Closing Statements')" class="bg-red-100 hover:bg-red-200 text-red-800 py-3 rounded-lg font-bold">2:00 Closing</button>
+                            </div>
+                            <div class="flex justify-center gap-4">
+                                <button onclick="startDebateTimer()" class="w-16 h-16 rounded-full bg-green-500 text-white text-xl flex items-center justify-center shadow-lg hover:bg-green-600"><i class="fas fa-play"></i></button>
+                                <button onclick="pauseDebateTimer()" class="w-16 h-16 rounded-full bg-yellow-500 text-white text-xl flex items-center justify-center shadow-lg hover:bg-yellow-600"><i class="fas fa-pause"></i></button>
+                                <button onclick="resetDebateTimer()" class="w-16 h-16 rounded-full bg-gray-500 text-white text-xl flex items-center justify-center shadow-lg hover:bg-gray-600"><i class="fas fa-redo"></i></button>
+                            </div>
+                            <p id="currentSegment" class="mt-4 text-gray-500 font-bold uppercase tracking-widest">Select a segment</p>
+                        </div>
+                    </div>
+
+                    <!-- Scoring (Right 1/3) -->
+                    <div class="card p-4 overflow-y-auto max-h-[800px] scroller">
+                        <h3 class="font-bold text-gray-700 border-b pb-2 mb-4">5-Judge Scorecard</h3>
+                        <p class="text-xs text-gray-400 mb-4">Enter scores (1-10) for all 5 judges per row.</p>
+                        
+                        <!-- Team Pro Score -->
+                        <div class="mb-6">
+                            <h4 class="font-bold text-green-600 mb-2 border-b border-green-100">Team PRO</h4>
+                            <div id="pro-scores-container" class="space-y-3">
+                                <!-- Generated by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Team Con Score -->
+                        <div>
+                            <h4 class="font-bold text-red-600 mb-2 border-b border-red-100">Team CON</h4>
+                            <div id="con-scores-container" class="space-y-3">
+                                <!-- Generated by JS -->
+                            </div>
+                        </div>
+                        
+                        <div class="mt-4 pt-4 border-t text-center sticky bottom-0 bg-white">
+                            <p class="text-xs text-gray-500">Live Totals (Averages)</p>
+                            <div class="flex justify-around font-bold text-xl">
+                                <span class="text-green-600" id="total-pro">0</span>
+                                <span class="text-gray-400">-</span>
+                                <span class="text-red-600" id="total-con">0</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- STAGE 6: FINALE -->
+            <section id="finale" class="hidden-section animate-pop">
+                <div class="card p-8 text-center max-w-4xl mx-auto">
+                    <h2 class="text-4xl font-bold gradient-text mb-2">The Grand Finale!</h2>
+                    <p class="text-gray-500 mb-8">Audience Voting & Awards Ceremony</p>
+
+                    <div class="grid md:grid-cols-2 gap-8 mb-8">
+                        <div class="bg-gray-50 p-6 rounded-xl border border-gray-200">
+                            <h3 class="text-xl font-bold text-gray-700 mb-4">Total Scoreboard</h3>
+                            <div class="flex justify-between items-center text-3xl font-bold mb-4">
+                                <div class="text-green-600">PRO: <span id="final-score-pro">0</span></div>
+                                <div class="text-red-600">CON: <span id="final-score-con">0</span></div>
+                            </div>
+                            <div class="text-left bg-white p-4 rounded border">
+                                <h4 class="font-bold text-sm text-gray-500 uppercase mb-2">Audience Vote Tally</h4>
+                                <div class="flex gap-4">
+                                    <button onclick="addVote('pro')" class="flex-1 bg-green-100 text-green-700 py-2 rounded hover:bg-green-200">PRO +1</button>
+                                    <button onclick="addVote('con')" class="flex-1 bg-red-100 text-red-700 py-2 rounded hover:bg-red-200">CON +1</button>
+                                </div>
+                                <div class="flex justify-between mt-2 font-bold px-4">
+                                    <span id="vote-pro">0</span>
+                                    <span id="vote-con">0</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-indigo-50 p-6 rounded-xl border border-indigo-100 text-left">
+                            <h3 class="text-xl font-bold text-indigo-800 mb-4"><i class="fas fa-trophy mr-2 text-yellow-500"></i>Awards</h3>
+                            <div class="space-y-3">
+                                <input type="text" placeholder="Laser Logic Award Winner" class="w-full p-2 rounded text-sm border focus:border-indigo-500 outline-none">
+                                <input type="text" placeholder="Ninja Counter-Attack Winner" class="w-full p-2 rounded text-sm border focus:border-indigo-500 outline-none">
+                                <input type="text" placeholder="Heartwarmer Award Winner" class="w-full p-2 rounded text-sm border focus:border-indigo-500 outline-none">
+                                <input type="text" placeholder="Chaos Gremlin Winner" class="w-full p-2 rounded text-sm border focus:border-indigo-500 outline-none">
+                                <input type="text" placeholder="SUPREME DEBATER Winner" class="w-full p-2 rounded font-bold border-2 border-yellow-400 focus:border-yellow-500 outline-none bg-yellow-50">
+                            </div>
+                        </div>
+                    </div>
+
+                    <button onclick="celebrate()" class="btn-primary px-10 py-4 rounded-full text-2xl shadow-lg animate-bounce">
+                        <i class="fas fa-star mr-2"></i>Finish Game<i class="fas fa-star ml-2"></i>
+                    </button>
+                </div>
+            </section>
+
+        </main>
+    </div>
+
+    <!-- Coin Toss Modal -->
+    <div id="coinModal" class="fixed inset-0 bg-black bg-opacity-70 flex items-center justify-center z-[200] hidden">
+        <div class="bg-white p-10 rounded-2xl text-center shadow-2xl">
+            <h2 class="text-2xl font-bold mb-8">Who starts?</h2>
+            <div id="coin" class="w-32 h-32 bg-yellow-400 rounded-full mx-auto flex items-center justify-center border-4 border-yellow-600 mb-8 shadow-xl text-4xl font-bold text-yellow-800">
+                ?
+            </div>
+            <p id="coinResult" class="text-xl font-bold text-gray-800 mb-6">Flipping...</p>
+            <button onclick="document.getElementById('coinModal').classList.add('hidden')" class="bg-gray-200 px-6 py-2 rounded hover:bg-gray-300">Close</button>
+        </div>
+    </div>
+
+    <script>
+        // --- AUDIO ENGINE (Oscillators - Works Offline) ---
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+
+        function playTone(freq, type, duration, vol=0.1) {
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+            const osc = audioCtx.createOscillator();
+            const gain = audioCtx.createGain();
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            gain.gain.setValueAtTime(vol, audioCtx.currentTime);
+            gain.gain.exponentialRampToValueAtTime(0.01, audioCtx.currentTime + duration);
+            osc.connect(gain);
+            gain.connect(audioCtx.destination);
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function playSFX(type) {
+            if(type === 'tick') playTone(800, 'sine', 0.1, 0.05);
+            else if(type === 'alarm') {
+                playTone(400, 'square', 0.5, 0.2);
+                setTimeout(() => playTone(300, 'square', 0.5, 0.2), 300);
+            }
+            else if(type === 'correct') {
+                playTone(600, 'sine', 0.1, 0.1);
+                setTimeout(() => playTone(800, 'sine', 0.2, 0.1), 100);
+            }
+            else if(type === 'wrong') {
+                playTone(150, 'sawtooth', 0.3, 0.15);
+            }
+            else if(type === 'drumroll') {
+                 // Simulated Drumroll with noise
+                 for(let i=0; i<10; i++) setTimeout(() => playTone(100, 'triangle', 0.05, 0.1), i*80);
+                 setTimeout(() => playTone(50, 'square', 0.5, 0.2), 800); // cymbal crashish
+            }
+            else if(type === 'applause') {
+                // Low fidelity applause simulation using multiple tones
+                for(let i=0; i<30; i++) {
+                    setTimeout(() => playTone(200 + Math.random()*400, 'square', 0.1, 0.05), Math.random()*2000);
+                }
+            }
+        }
+
+        // --- VISUAL TIMER HELPER ---
+        function updateTimerVisuals(current, total, displayId, barId) {
+            const display = document.getElementById(displayId);
+            const bar = document.getElementById(barId);
+            
+            // Text
+            const m = Math.floor(current / 60);
+            const s = current % 60;
+            display.textContent = `${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+
+            // Bar Width
+            const pct = (current / total) * 100;
+            bar.style.width = `${pct}%`;
+
+            // Bar Color
+            if(pct > 50) {
+                bar.className = `h-full rounded-full progress-bar bg-green-500`;
+                display.classList.remove('text-red-600');
+            } else if (pct > 20) {
+                bar.className = `h-full rounded-full progress-bar bg-yellow-400`;
+                display.classList.remove('text-red-600');
+            } else {
+                bar.className = `h-full rounded-full progress-bar bg-red-600 animate-pulse`;
+                display.classList.add('text-red-600');
+            }
+
+            // Audio Cues
+            if(current <= 10 && current > 0) playSFX('tick');
+            if(current === 0) playSFX('alarm');
+        }
+
+
+        // --- COIN TOSS ---
+        function flipCoin() {
+            const modal = document.getElementById('coinModal');
+            const coin = document.getElementById('coin');
+            const resultText = document.getElementById('coinResult');
+            
+            modal.classList.remove('hidden');
+            coin.classList.remove('flipping');
+            coin.innerHTML = "?";
+            resultText.textContent = "Flipping...";
+            
+            // Force reflow
+            void coin.offsetWidth;
+            
+            coin.classList.add('flipping');
+            playSFX('drumroll');
+
+            setTimeout(() => {
+                const isPro = Math.random() > 0.5;
+                coin.innerHTML = isPro ? "PRO" : "CON";
+                coin.className = isPro 
+                    ? "w-32 h-32 bg-green-400 rounded-full mx-auto flex items-center justify-center border-4 border-green-600 mb-8 shadow-xl text-4xl font-bold text-white"
+                    : "w-32 h-32 bg-red-400 rounded-full mx-auto flex items-center justify-center border-4 border-red-600 mb-8 shadow-xl text-4xl font-bold text-white";
+                
+                resultText.textContent = isPro ? "Team PRO starts!" : "Team CON starts!";
+                playSFX('correct');
+            }, 2000);
+        }
+
+        // --- API CONFIG ---
+        let userApiKey = "";
+        const apiUrl = "https://api.openai.com/v1/chat/completions";
+
+        async function callOpenAI(prompt) {
+            if (!userApiKey) {
+                showToast("API Key missing! Enable it in Setup.");
+                return null;
+            }
+            
+            const payload = {
+                model: "gpt-3.5-turbo",
+                messages: [
+                    {role: "system", content: "You are a fun, energetic debate moderator assistant for a kids' game (ages 8-13). Keep responses clean, short, funny, and safe."},
+                    {role: "user", content: prompt}
+                ],
+                max_tokens: 100,
+                temperature: 0.9
+            };
+
+            const delays = [1000, 2000, 4000, 8000, 16000];
+            for (let i = 0; i < 5; i++) {
+                try {
+                    const response = await fetch(apiUrl, {
+                        method: 'POST',
+                        headers: { 
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${userApiKey}`
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (!response.ok) throw new Error(response.statusText);
+                    
+                    const data = await response.json();
+                    return data.choices?.[0]?.message?.content?.trim();
+                } catch (error) {
+                    if (i === 4) {
+                        showToast("AI is taking a nap (Error). Try again!");
+                        console.error(error);
+                        return null;
+                    }
+                    await new Promise(r => setTimeout(r, delays[i]));
+                }
+            }
+        }
+
+        // --- AI GENERATION FUNCTIONS ---
+        async function generateAISillyStatement(btn) {
+            const originalText = btn.innerHTML;
+            setLoading(btn, true);
+            const prompt = "Generate 1 silly, controversial, absurd statement for kids to debate. Example: 'Cats should run the government.' Output ONLY the statement, no quotes.";
+            const text = await callOpenAI(prompt);
+            setLoading(btn, false, originalText);
+            if (text) document.getElementById('silly-display').innerHTML = `<p class="text-3xl font-bold text-gray-800 animate-pop gradient-text">${text}</p>`;
+        }
+
+        async function generateAITopic(btn) {
+            const originalText = btn.innerHTML;
+            setLoading(btn, true);
+            const categories = ["Space", "Food", "Superheroes", "School", "Animals", "Future Tech"];
+            const randomCat = categories[Math.floor(Math.random() * categories.length)];
+            const prompt = `Generate 1 fun, balanced debate topic for kids about ${randomCat}. Example: 'Is pizza better than tacos?'. Output ONLY the topic title.`;
+            const text = await callOpenAI(prompt);
+            setLoading(btn, false, originalText);
+            if (text) document.getElementById('final-topic').textContent = text;
+        }
+
+        async function generateAIChaos(btn) {
+            const originalText = btn.innerHTML;
+            setLoading(btn, true);
+            const prompt = "Generate 1 fun, harmless, physical or verbal constraint for a kids debate team prep. Example: 'You must rhyme every sentence' or 'Speak like a pirate'. Output ONLY the constraint.";
+            const text = await callOpenAI(prompt);
+            setLoading(btn, false, originalText);
+            if (text) { setChaosText(text); dropChaos(); }
+        }
+
+        async function generateAIImprovTopic(btn) {
+            const originalText = btn.innerHTML;
+            setLoading(btn, true);
+            const prompt = "Generate 1 wild, absurd, incredibly funny improv debate topic for kids. Example: 'Should unicorns pay taxes?'. Output ONLY the topic.";
+            const text = await callOpenAI(prompt);
+            setLoading(btn, false, originalText);
+            if (text) {
+                const el = document.getElementById('improv-topic-display');
+                el.textContent = text;
+                el.className = "text-3xl md:text-4xl font-bold text-transparent bg-clip-text bg-gradient-to-r from-purple-400 to-pink-600 animate-pop";
+            }
+        }
+
+        function setLoading(btn, isLoading, originalContent) {
+            if (isLoading) {
+                btn.disabled = true;
+                btn.innerHTML = `<span class="spinner"></span>`;
+            } else {
+                btn.disabled = false;
+                btn.innerHTML = originalContent;
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('hidden');
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        function updateAIButtons() {
+            const buttons = document.querySelectorAll('.btn-ai');
+            buttons.forEach(btn => {
+                if(!userApiKey) {
+                    btn.disabled = true;
+                    btn.title = "Enable AI in Setup";
+                } else {
+                    btn.disabled = false;
+                    btn.title = "Generate with AI";
+                }
+            });
+        }
+
+
+        // --- DATA ---
+        const sillyStatements = [
+            "Broccoli is basically tiny trees controlled by aliens.",
+            "Cats should run the government.",
+            "Chocolate milk counts as a vegetable.",
+            "Clouds are actually made of cotton candy.",
+            "We should all walk backwards on Tuesdays.",
+            "Video games should be mandatory homework.",
+            "Dogs are spies from another planet."
+        ];
+
+        const debateTopics = [
+            { cat: 'pop', text: "Netflix vs Disney+ — Who rules?" },
+            { cat: 'pop', text: "Is Marvel better than DC?" },
+            { cat: 'pop', text: "Is anime better than live-action?" },
+            { cat: 'pop', text: "Should we ban spoilers forever?" },
+            { cat: 'life', text: "Cats vs Dogs: ultimate companion?" },
+            { cat: 'life', text: "Should homework be illegal?" },
+            { cat: 'life', text: "Should school start at 11:00?" },
+            { cat: 'life', text: "Is it better to be the oldest or youngest?" },
+            { cat: 'life', text: "Should pajamas be allowed at school?" },
+            { cat: 'food', text: "Is pineapple on pizza a crime or genius?" },
+            { cat: 'food', text: "Are tacos better than burgers?" },
+            { cat: 'food', text: "Should dessert be eaten first?" },
+            { cat: 'tech', text: "Should robots be allowed to vote?" },
+            { cat: 'tech', text: "Is AI smarter than humans?" },
+            { cat: 'tech', text: "Should every kid have a personal robot?" },
+        ];
+
+        const improvTopics = [
+            "Should unicorns pay taxes?",
+            "Is cereal a soup?",
+            "Should weekends start on Thursdays?",
+            "Are dragons better roommates than unicorns?",
+            "Should time travel be invented or banned?",
+            "Would you rather live underwater or in space?",
+            "Are hotdogs sandwiches?",
+            "Is it okay to wear socks with sandals?"
+        ];
+
+        // --- SCORING CONFIG ---
+        const scoringCategories = [
+            { id: 'clarity', label: 'Clarity', max: 10 },
+            { id: 'creativity', label: 'Creativity', max: 10 },
+            { id: 'args', label: 'Strength of Args', max: 15 },
+            { id: 'rebuttal', label: 'Rebuttals', max: 10 },
+            { id: 'style', label: 'Style', max: 10 },
+        ];
+
+        let participants = [];
+        let scorePro = 0;
+        let scoreCon = 0;
+        let votesPro = 0;
+        let votesCon = 0;
+        let improvScore = 0; 
+
+        // --- INIT ---
+        window.onload = function() {
+            renderScorecards();
+            filterTopics('all');
+            addParticipantInput();
+            addParticipantInput();
+            addParticipantInput();
+            addParticipantInput();
+            updateAIButtons(); 
+        }
+
+        // --- NAVIGATION ---
+        function switchStage(stageId) {
+            document.querySelectorAll('section').forEach(el => el.classList.add('hidden-section'));
+            document.getElementById(stageId).classList.remove('hidden-section');
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                if(btn.dataset.target === stageId) {
+                    btn.classList.add('bg-indigo-50', 'text-indigo-700', 'font-bold');
+                    btn.classList.remove('text-gray-600');
+                } else {
+                    btn.classList.remove('bg-indigo-50', 'text-indigo-700', 'font-bold');
+                    btn.classList.add('text-gray-600');
+                }
+            });
+            const sidebar = document.getElementById('sidebar');
+            if(!sidebar.classList.contains('hidden') && window.innerWidth < 768) {
+                toggleSidebar();
+            }
+        }
+
+        function toggleSidebar() {
+            const sb = document.getElementById('sidebar');
+            sb.classList.toggle('hidden');
+            sb.classList.toggle('absolute');
+            sb.classList.toggle('z-40');
+            sb.classList.toggle('h-screen');
+        }
+
+        // --- SETUP ---
+        function addParticipantInput() {
+            const container = document.getElementById('participants-container');
+            const count = container.children.length + 1;
+            const input = document.createElement('input');
+            input.type = 'text';
+            input.className = 'p-3 border rounded-lg focus:ring-2 focus:ring-indigo-500 outline-none participant-input';
+            input.placeholder = `Kid ${count} Name`;
+            container.appendChild(input);
+        }
+
+        function saveParticipants() {
+            participants = [];
+            document.querySelectorAll('.participant-input').forEach(input => {
+                const val = input.value.trim();
+                if(val) participants.push(val);
+            });
+            
+            if(participants.length < 2) {
+                showToast("Please add at least 2 participants!");
+                return;
+            }
+
+            userApiKey = document.getElementById('apiKeyInput').value.trim();
+            updateAIButtons();
+            
+            // Audio Context Init (User gesture requirement)
+            if(audioCtx.state === 'suspended') audioCtx.resume();
+
+            switchStage('warmup');
+            startGlobalTimer();
+        }
+
+        // --- GLOBAL TIMER ---
+        let globalTime = 0;
+        let globalInterval;
+        function startGlobalTimer() {
+            if(globalInterval) return;
+            globalInterval = setInterval(() => {
+                globalTime++;
+                const hrs = Math.floor(globalTime / 3600);
+                const mins = Math.floor((globalTime % 3600) / 60);
+                const secs = globalTime % 60;
+                document.getElementById('globalTimer').textContent = 
+                    `${hrs.toString().padStart(2, '0')}:${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+            }, 1000);
+        }
+
+        // --- STAGE 1: WARM UP ---
+        function generateSillyStatement() {
+            const rand = sillyStatements[Math.floor(Math.random() * sillyStatements.length)];
+            document.getElementById('silly-display').innerHTML = `<p class="text-3xl font-bold text-gray-800 animate-pop">${rand}</p>`;
+        }
+
+        let stageInterval;
+        function startStageTimer(seconds) {
+            clearInterval(stageInterval);
+            let time = seconds;
+            let total = seconds;
+            updateTimerVisuals(time, total, 'stageTimerDisplay', 'stageTimerBar'); // Reset visuals
+            
+            stageInterval = setInterval(() => {
+                time--;
+                updateTimerVisuals(time, total, 'stageTimerDisplay', 'stageTimerBar');
+                if (time <= 0) {
+                    clearInterval(stageInterval);
+                }
+            }, 1000);
+        }
+
+        // --- STAGE 2: FORMATION ---
+        function filterTopics(cat) {
+            const list = document.getElementById('topic-list');
+            list.innerHTML = "";
+            debateTopics.forEach(t => {
+                if (cat === 'all' || t.cat === cat) {
+                    const btn = document.createElement('button');
+                    btn.className = "w-full text-left p-2 hover:bg-gray-100 border-b border-gray-100 text-sm";
+                    btn.textContent = t.text;
+                    btn.onclick = () => document.getElementById('final-topic').textContent = t.text;
+                    list.appendChild(btn);
+                }
+            });
+        }
+
+        function generateTeams() {
+            let shuffled = [...participants].sort(() => 0.5 - Math.random());
+            const mid = Math.ceil(shuffled.length / 2);
+            const pro = shuffled.slice(0, mid);
+            const con = shuffled.slice(mid);
+            document.getElementById('team-pro-list').innerHTML = pro.map(p => `<li>${p}</li>`).join('');
+            document.getElementById('team-con-list').innerHTML = con.map(p => `<li>${p}</li>`).join('');
+        }
+
+        // --- STAGE 3: IMPROV ---
+        function generateImprovTopic() {
+            const rand = improvTopics[Math.floor(Math.random() * improvTopics.length)];
+            const el = document.getElementById('improv-topic-display');
+            el.textContent = rand;
+            el.className = "text-3xl md:text-4xl font-bold text-yellow-400 animate-pop";
+        }
+        
+        let improvTime = 0;
+        let improvTotal = 0;
+        let improvInterval;
+        
+        function setImprovTimer(seconds, label) {
+            pauseImprovTimer();
+            improvTime = seconds;
+            improvTotal = seconds;
+            document.getElementById('improvStatus').textContent = label;
+            updateTimerVisuals(improvTime, improvTotal, 'improvTimerDisplay', 'improvTimerBar');
+        }
+        function startImprovTimer() {
+            if(improvInterval) return;
+            improvInterval = setInterval(() => {
+                if(improvTime > 0) {
+                    improvTime--;
+                    updateTimerVisuals(improvTime, improvTotal, 'improvTimerDisplay', 'improvTimerBar');
+                } else {
+                    pauseImprovTimer();
+                }
+            }, 1000);
+        }
+        function pauseImprovTimer() {
+            clearInterval(improvInterval);
+            improvInterval = null;
+        }
+        function updateImprovScore(val) {
+            let v = parseInt(val);
+            if(v < 0) improvScore = Math.abs(v); 
+            else improvScore = -v; 
+            updateFinalScores(); 
+        }
+
+
+        // --- STAGE 4: PREP ---
+        let prepTime = 1800;
+        let prepTotal = 1800;
+        let prepInterval;
+
+        function startPrepTimer() {
+            if(prepInterval) return;
+            prepInterval = setInterval(() => {
+                if(prepTime > 0) { 
+                    prepTime--; 
+                    updateTimerVisuals(prepTime, prepTotal, 'prepTimerDisplay', 'prepTimerBar');
+                } else { 
+                    pausePrepTimer(); 
+                }
+            }, 1000);
+        }
+        function pausePrepTimer() { clearInterval(prepInterval); prepInterval = null; }
+
+        function setChaosText(text) {
+            document.getElementById('chaosInput').value = text;
+        }
+
+        function dropChaos() {
+            const txt = document.getElementById('chaosInput').value || "Speak in a British accent!";
+            document.getElementById('chaosText').textContent = txt;
+            document.getElementById('chaosOverlay').classList.remove('hidden');
+            document.getElementById('chaosOverlay').classList.add('flex');
+            const list = document.getElementById('chaos-history');
+            const li = document.createElement('li');
+            li.textContent = txt;
+            list.appendChild(li);
+            document.getElementById('chaos-history-container').classList.remove('hidden');
+            document.getElementById('chaosInput').value = '';
+            playSFX('correct'); // Notification sound
+        }
+
+        // --- STAGE 5: DEBATE ROUND ---
+        let debateTime = 0;
+        let debateTotal = 0;
+        let debateInterval;
+
+        function setDebateTimer(seconds, label) {
+            pauseDebateTimer();
+            debateTime = seconds;
+            debateTotal = seconds;
+            document.getElementById('currentSegment').textContent = label;
+            updateTimerVisuals(debateTime, debateTotal, 'debateTimerDisplay', 'debateTimerBar');
+        }
+        function startDebateTimer() {
+            if(debateInterval) return;
+            debateInterval = setInterval(() => {
+                if(debateTime > 0) { 
+                    debateTime--; 
+                    updateTimerVisuals(debateTime, debateTotal, 'debateTimerDisplay', 'debateTimerBar');
+                } else { 
+                    pauseDebateTimer(); 
+                }
+            }, 1000);
+        }
+        function pauseDebateTimer() { clearInterval(debateInterval); debateInterval = null; }
+        function resetDebateTimer() { 
+            pauseDebateTimer(); 
+            debateTime = 0; 
+            updateTimerVisuals(0, 100, 'debateTimerDisplay', 'debateTimerBar');
+            document.getElementById('currentSegment').textContent = "Select a segment"; 
+        }
+
+        // --- SCORING & FINALE (Unchanged logic) ---
+        function renderScorecards() {
+            const renderRows = (teamPrefix) => {
+                return scoringCategories.map(cat => `
+                    <div class="mb-2">
+                        <div class="flex justify-between items-end mb-1">
+                            <label class="text-xs font-bold text-gray-700">${cat.label} (Max ${cat.max})</label>
+                            <span class="text-xs font-bold ${teamPrefix === 'pro' ? 'text-green-600' : 'text-red-600'}" id="avg-${teamPrefix}-${cat.id}">0.0</span>
+                        </div>
+                        <div class="flex gap-1">
+                            ${[1,2,3,4,5].map(j => `
+                                <input type="number" min="0" max="${cat.max}" 
+                                    class="w-full border rounded text-center text-xs p-1 focus:ring-1 focus:ring-indigo-500 outline-none score-input" 
+                                    data-team="${teamPrefix}" data-cat="${cat.id}" 
+                                    placeholder="J${j}" onchange="calcAverage('${teamPrefix}', '${cat.id}')">
+                            `).join('')}
+                        </div>
+                    </div>
+                `).join('');
+            };
+
+            document.getElementById('pro-scores-container').innerHTML = renderRows('pro');
+            document.getElementById('con-scores-container').innerHTML = renderRows('con');
+        }
+
+        function calcAverage(team, catId) {
+            const inputs = document.querySelectorAll(`input[data-team="${team}"][data-cat="${catId}"]`);
+            let sum = 0;
+            let count = 0;
+            inputs.forEach(input => {
+                const val = parseFloat(input.value);
+                if (!isNaN(val)) { sum += val; count++; }
+            });
+            const avg = count > 0 ? (sum / count).toFixed(1) : "0.0";
+            document.getElementById(`avg-${team}-${catId}`).textContent = avg;
+            updateTotalScores();
+        }
+
+        function updateTotalScores() {
+            const sumTeam = (team) => {
+                let total = 0;
+                scoringCategories.forEach(cat => {
+                    const avgTxt = document.getElementById(`avg-${team}-${cat.id}`).textContent;
+                    total += parseFloat(avgTxt);
+                });
+                return total;
+            };
+            scorePro = sumTeam('pro');
+            scoreCon = sumTeam('con');
+            document.getElementById('total-pro').textContent = scorePro.toFixed(1);
+            document.getElementById('total-con').textContent = scoreCon.toFixed(1);
+            updateFinalScores();
+        }
+
+        function addVote(team) {
+            if(team === 'pro') votesPro++;
+            else votesCon++;
+            document.getElementById('vote-pro').textContent = votesPro;
+            document.getElementById('vote-con').textContent = votesCon;
+            updateFinalScores();
+        }
+
+        function updateFinalScores() {
+            let extraPro = 0; 
+            let extraCon = 0;
+            const sliderVal = parseInt(document.getElementById('improvSlider').value);
+            if(sliderVal < 0) extraPro = Math.abs(sliderVal);
+            if(sliderVal > 0) extraCon = sliderVal;
+
+            const finalPro = scorePro + votesPro + extraPro;
+            const finalCon = scoreCon + votesCon + extraCon;
+
+            document.getElementById('final-score-pro').textContent = finalPro.toFixed(1);
+            document.getElementById('final-score-con').textContent = finalCon.toFixed(1);
+        }
+
+        function celebrate() {
+            playSFX('applause');
+            for(let i=0; i<50; i++) {
+                const conf = document.createElement('div');
+                conf.className = 'confetti';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                conf.style.backgroundColor = `hsl(${Math.random() * 360}, 100%, 50%)`;
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 4000);
+            }
+        }
+    </script>
+</body>
+</html>
